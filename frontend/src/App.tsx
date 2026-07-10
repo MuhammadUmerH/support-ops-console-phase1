@@ -1,1 +1,7 @@
-export default function App(){return <div>Support Ops Console</div>}
+import AppRoutes from "./routes/AppRoutes";
+
+function App() {
+  return <AppRoutes />;
+}
+
+export default App;

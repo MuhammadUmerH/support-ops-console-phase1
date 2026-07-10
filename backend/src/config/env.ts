@@ -1,13 +1,18 @@
 import dotenv from "dotenv";
+import { z } from "zod";
 
 dotenv.config();
 
-export const env = {
-  PORT: Number(process.env.PORT) || 5000,
+const envSchema = z.object({
+  PORT: z.coerce.number().default(5000),
 
-  NODE_ENV: process.env.NODE_ENV || "development",
+  NODE_ENV: z
+    .enum(["development", "production", "test"])
+    .default("development"),
 
-  DATABASE_URL: process.env.DATABASE_URL || "",
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
 
-  OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
-};
+  OPENAI_API_KEY: z.string().min(1, "OPENAI_API_KEY is required"),
+});
+
+export const env = envSchema.parse(process.env);

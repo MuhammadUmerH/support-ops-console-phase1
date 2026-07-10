@@ -6,3 +6,154 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole @default(AGENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  reviews   Review[]
+}
+
+model Customer {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  phone         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  conversations Conversation[]
+  orders        Order[]
+
+  @@index([email])
+}
+
+model Order {
+  id            String         @id @default(cuid())
+  orderNumber   String         @unique
+  total         Float
+  status        OrderStatus    @default(PENDING)
+  customerId    String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  conversations Conversation[]
+  customer      Customer       @relation(fields: [customerId], references: [id])
+  refund Refund?
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model Refund {
+  id        String   @id @default(cuid())
+
+  orderId   String   @unique
+  amount    Float
+
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+}
+
+model Conversation {
+  id         String             @id @default(cuid())
+  customerId String
+  orderId    String?
+  status     ConversationStatus @default(OPEN)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  customer   Customer           @relation(fields: [customerId], references: [id])
+  order      Order?             @relation(fields: [orderId], references: [id])
+  escalation Escalation?
+  messages   Message[]
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  conversationId String
+  sender         MessageSender
+  content        String
+  createdAt      DateTime      @default(now())
+  conversation   Conversation  @relation(fields: [conversationId], references: [id])
+
+  @@index([conversationId])
+}
+
+model Escalation {
+  id             String           @id @default(cuid())
+  conversationId String           @unique
+  reason         String
+  status         EscalationStatus @default(PENDING)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  conversation   Conversation     @relation(fields: [conversationId], references: [id])
+  reviews        Review[]
+
+  @@index([status])
+}
+
+model Review {
+  id           String         @id @default(cuid())
+  escalationId String
+  reviewerId   String
+  decision     ReviewDecision
+  comment      String?
+  createdAt    DateTime       @default(now())
+  escalation   Escalation     @relation(fields: [escalationId], references: [id])
+  reviewer     User           @relation(fields: [reviewerId], references: [id])
+
+  @@index([reviewerId])
+  @@index([escalationId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
+
+enum UserRole {
+  ADMIN
+  AGENT
+  REVIEWER
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum ConversationStatus {
+  OPEN
+  CLOSED
+}
+
+enum MessageSender {
+  CUSTOMER
+  AI
+  HUMAN
+}
+
+enum EscalationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReviewDecision {
+  APPROVED
+  REJECTED
+}
